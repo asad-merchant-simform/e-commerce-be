@@ -63,7 +63,7 @@ export async function addItem(userId: number, productId: number, quantity: numbe
   return getCart(userId);
 }
 
-/** Adds `delta` (may be negative) to the line's quantity; a result of 0 or less removes the line. */
+/** Adds `delta` (may be negative) to the line's quantity; exactly 0 removes the line, below 0 is rejected. */
 export async function adjustQuantity(userId: number, productId: number, delta: number): Promise<CartView> {
   await withCartLock(userId, async (tx, cartId) => {
     const where = { cartId_productId: { cartId, productId } };
@@ -71,7 +71,10 @@ export async function adjustQuantity(userId: number, productId: number, delta: n
     if (!existing) throw new AppError(404, "ITEM_NOT_IN_CART", "Item is not in the cart");
     const next = existing.quantity + delta;
     if (next > MAX_QUANTITY) throw new AppError(400, "QUANTITY_LIMIT", `Quantity per item is limited to ${MAX_QUANTITY}`);
-    if (next <= 0) await tx.cartItem.delete({ where });
+    if (next < 0) {
+      throw new AppError(400, "INSUFFICIENT_QUANTITY", `Cannot remove ${-delta} items: only ${existing.quantity} in the cart`);
+    }
+    if (next === 0) await tx.cartItem.delete({ where });
     else await tx.cartItem.update({ where, data: { quantity: next } });
   });
   return getCart(userId);

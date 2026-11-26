@@ -99,13 +99,36 @@ describe("cart", () => {
     expect(res.body.items[0].quantity).toBe(7);
   });
 
-  it("PATCH with a negative value decrements; reaching 0 or below removes the line", async () => {
+  it("PATCH with a negative value decrements; reaching exactly 0 removes the line", async () => {
     const agent = await loginAgent(app);
     await agent.post("/api/cart/items").send({ productId: 1, quantity: 5 });
     expect((await agent.patch("/api/cart/items/1").send({ quantity: -2 })).body.items[0].quantity).toBe(3);
     expect((await agent.patch("/api/cart/items/1").send({ quantity: -3 })).body.items).toEqual([]);
+  });
+
+  it("PATCH removing more than is in the cart -> 400 INSUFFICIENT_QUANTITY, says how many exist, nothing changes", async () => {
+    const agent = await loginAgent(app);
+    await agent.post("/api/cart/items").send({ productId: 1, quantity: 20 });
+    const res = await agent.patch("/api/cart/items/1").send({ quantity: -50 });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("INSUFFICIENT_QUANTITY");
+    expect(res.body.error.message).toBe("Cannot remove 50 items: only 20 in the cart");
+    expect((await prisma.cartItem.findFirstOrThrow()).quantity).toBe(20);
+  });
+
+  it("PATCH removing exactly the quantity in the cart removes the line", async () => {
+    const agent = await loginAgent(app);
+    await agent.post("/api/cart/items").send({ productId: 1, quantity: 20 });
+    const res = await agent.patch("/api/cart/items/1").send({ quantity: -20 });
+    expect(res.status).toBe(200);
+    expect(res.body.items).toEqual([]);
+  });
+
+  it("singular wording when 1 item in cart", async () => {
+    const agent = await loginAgent(app);
     await agent.post("/api/cart/items").send({ productId: 1, quantity: 1 });
-    expect((await agent.patch("/api/cart/items/1").send({ quantity: -50 })).body.items).toEqual([]);
+    const res = await agent.patch("/api/cart/items/1").send({ quantity: -2 });
+    expect(res.body.error.message).toBe("Cannot remove 2 items: only 1 in the cart");
   });
 
   it("PATCH past 99 -> 400 QUANTITY_LIMIT, quantity unchanged", async () => {
