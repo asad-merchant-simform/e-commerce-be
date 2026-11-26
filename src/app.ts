@@ -4,17 +4,17 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import { env } from "./config/env.js";
-import { apiRouter } from "./routes.js";
+import { createApiRouter, type AppOptions } from "./routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 
-export function createApp(): express.Express {
+export function createApp(opts: AppOptions = {}): express.Express {
   const app = express();
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
   app.use(express.json());
   app.use(cookieParser());
   if (env.NODE_ENV !== "test") app.use(morgan("tiny"));
-  app.use("/api", apiRouter);
+  app.use("/api", createApiRouter(opts));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
