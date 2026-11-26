@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { productsRouter } from "./modules/products/routes.js";
+import { authRouter } from "./modules/auth/routes.js";
 
 export const apiRouter = Router();
 
@@ -8,3 +9,4 @@ apiRouter.get("/health", (_req, res) => {
 });
 
 apiRouter.use("/products", productsRouter);
+apiRouter.use("/auth", authRouter);
