@@ -33,7 +33,7 @@ Tests use a separate database via `.env.test` (see `.env.test.example`); apply m
 | GET `/products/:id` | – | product detail |
 | POST `/auth/login` | – | sets httpOnly `token` cookie (rate limited: 10/min) |
 | POST `/auth/logout`, GET `/auth/me` | ✓ | |
-| GET `/cart`, POST `/cart/items`, PATCH/DELETE `/cart/items/:productId` | ✓ | quantities 1–99 per line |
+| GET `/cart`, POST `/cart/items`, PATCH/DELETE `/cart/items/:productId` | ✓ | quantities 1–99 per line. PATCH `{quantity}` **adds** to the current quantity (negative subtracts; ≤ 0 removes the line) |
 | POST `/cart/checkout` | ✓ | creates an order with a random status, clears cart; card fields are validated and never stored |
 | GET `/orders`, GET `/orders/:id` | ✓ | |
 

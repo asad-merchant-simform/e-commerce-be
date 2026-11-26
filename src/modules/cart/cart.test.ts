@@ -91,17 +91,44 @@ describe("cart", () => {
     expect(await prisma.cartItem.count()).toBe(0);
   });
 
-  it("PATCH sets quantity; 0 removes; absent item -> 404", async () => {
+  it("PATCH adds to the existing quantity", async () => {
     const agent = await loginAgent(app);
     await agent.post("/api/cart/items").send({ productId: 1, quantity: 5 });
-    const set = await agent.patch("/api/cart/items/1").send({ quantity: 2 });
-    expect(set.body.items[0].quantity).toBe(2);
-    const del = await agent.patch("/api/cart/items/1").send({ quantity: 0 });
-    expect(del.status).toBe(200);
-    expect(del.body.items).toEqual([]);
-    const missing = await agent.patch("/api/cart/items/2").send({ quantity: 1 });
-    expect(missing.status).toBe(404);
-    expect(missing.body.error.code).toBe("ITEM_NOT_IN_CART");
+    const res = await agent.patch("/api/cart/items/1").send({ quantity: 2 });
+    expect(res.status).toBe(200);
+    expect(res.body.items[0].quantity).toBe(7);
+  });
+
+  it("PATCH with a negative value decrements; reaching 0 or below removes the line", async () => {
+    const agent = await loginAgent(app);
+    await agent.post("/api/cart/items").send({ productId: 1, quantity: 5 });
+    expect((await agent.patch("/api/cart/items/1").send({ quantity: -2 })).body.items[0].quantity).toBe(3);
+    expect((await agent.patch("/api/cart/items/1").send({ quantity: -3 })).body.items).toEqual([]);
+    await agent.post("/api/cart/items").send({ productId: 1, quantity: 1 });
+    expect((await agent.patch("/api/cart/items/1").send({ quantity: -50 })).body.items).toEqual([]);
+  });
+
+  it("PATCH past 99 -> 400 QUANTITY_LIMIT, quantity unchanged", async () => {
+    const agent = await loginAgent(app);
+    await agent.post("/api/cart/items").send({ productId: 1, quantity: 98 });
+    const res = await agent.patch("/api/cart/items/1").send({ quantity: 2 });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("QUANTITY_LIMIT");
+    expect((await prisma.cartItem.findFirstOrThrow()).quantity).toBe(98);
+  });
+
+  it.each([0, 1.5, 100, -100, "a", null])("PATCH rejects quantity %j with 400", async (q) => {
+    const agent = await loginAgent(app);
+    await agent.post("/api/cart/items").send({ productId: 1, quantity: 5 });
+    expect((await agent.patch("/api/cart/items/1").send({ quantity: q })).status).toBe(400);
+    expect((await prisma.cartItem.findFirstOrThrow()).quantity).toBe(5);
+  });
+
+  it("PATCH on an item not in the cart -> 404 ITEM_NOT_IN_CART", async () => {
+    const agent = await loginAgent(app);
+    const res = await agent.patch("/api/cart/items/2").send({ quantity: 1 });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe("ITEM_NOT_IN_CART");
   });
 
   it("invalid productId param -> 400", async () => {

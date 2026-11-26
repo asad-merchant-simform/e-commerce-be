@@ -10,6 +10,7 @@ export const addItemSchema = z.object({
   quantity: z.number().int().min(1).max(99),
 });
 
-export const setQuantitySchema = z.object({
-  quantity: z.number().int().min(0).max(99),
+// Quantity to ADD to the existing line; negative values subtract. Never 0 (a no-op).
+export const adjustQuantitySchema = z.object({
+  quantity: z.number().int().min(-99).max(99).refine((n) => n !== 0, "quantity must not be 0"),
 });

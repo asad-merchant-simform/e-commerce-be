@@ -10,9 +10,9 @@ export const add = asyncHandler(async (req, res) => {
   res.json(await service.addItem(req.userId!, productId, quantity));
 });
 
-export const setQuantity = asyncHandler(async (req, res) => {
+export const adjust = asyncHandler(async (req, res) => {
   const { productId } = req.params as unknown as { productId: number };
-  res.json(await service.setQuantity(req.userId!, productId, (req.body as { quantity: number }).quantity));
+  res.json(await service.adjustQuantity(req.userId!, productId, (req.body as { quantity: number }).quantity));
 });
 
 export const remove = asyncHandler(async (req, res) => {

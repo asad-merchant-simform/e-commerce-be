@@ -40,7 +40,7 @@ The React FE in `../client` calls dummyjson directly and keeps auth and cart onl
 | GET `/auth/me` | yes | Current user (FE uses on load to rehydrate auth state / Profile page) |
 | GET `/cart` | yes | Cart with items enriched from dummyjson + totals |
 | POST `/cart/items` `{productId,quantity}` | yes | Add (increments if exists) |
-| PATCH `/cart/items/:productId` `{quantity}` | yes | Set quantity; 0 removes |
+| PATCH `/cart/items/:productId` `{quantity}` | yes | **Adds** `quantity` (int, -99..99, not 0) to the current quantity; negative subtracts; result ≤ 0 removes the line; result > 99 → 400; item not in cart → 404 (user decision 2026-11-26) |
 | DELETE `/cart/items/:productId` | yes | Remove line |
 | POST `/cart/checkout` | yes | Body: shipping + delivery + card fields (see below). Validates non-empty cart, creates an Order (snapshotting items/prices/totals) with a random status, clears the cart in one transaction, returns the order |
 | GET `/orders` | yes | Current user's orders, newest first (for Profile > Orders): `{id, orderNumber, createdAt, status, total, title, extraItems}` |

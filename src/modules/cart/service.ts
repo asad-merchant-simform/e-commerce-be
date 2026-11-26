@@ -63,13 +63,16 @@ export async function addItem(userId: number, productId: number, quantity: numbe
   return getCart(userId);
 }
 
-export async function setQuantity(userId: number, productId: number, quantity: number): Promise<CartView> {
+/** Adds `delta` (may be negative) to the line's quantity; a result of 0 or less removes the line. */
+export async function adjustQuantity(userId: number, productId: number, delta: number): Promise<CartView> {
   await withCartLock(userId, async (tx, cartId) => {
     const where = { cartId_productId: { cartId, productId } };
     const existing = await tx.cartItem.findUnique({ where });
     if (!existing) throw new AppError(404, "ITEM_NOT_IN_CART", "Item is not in the cart");
-    if (quantity === 0) await tx.cartItem.delete({ where });
-    else await tx.cartItem.update({ where, data: { quantity } });
+    const next = existing.quantity + delta;
+    if (next > MAX_QUANTITY) throw new AppError(400, "QUANTITY_LIMIT", `Quantity per item is limited to ${MAX_QUANTITY}`);
+    if (next <= 0) await tx.cartItem.delete({ where });
+    else await tx.cartItem.update({ where, data: { quantity: next } });
   });
   return getCart(userId);
 }
