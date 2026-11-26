@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  IN_PROGRESS
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryMethod {
+  STANDARD
+  EXPRESS
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  userName     String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  cart         Cart?
+  orders       Order[]
+}
+
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int        @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        Int  @id @default(autoincrement())
+  cartId    Int
+  cart      Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId Int
+  quantity  Int
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id             Int            @id @default(autoincrement())
+  orderSeq       Int            @unique @default(autoincrement())
+  orderNumber    String         @unique
+  userId         Int
+  user           User           @relation(fields: [userId], references: [id])
+  status         OrderStatus
+  subtotal       Decimal        @db.Decimal(10, 2)
+  shippingCharge Decimal        @db.Decimal(10, 2)
+  tax            Decimal        @db.Decimal(10, 2)
+  total          Decimal        @db.Decimal(10, 2)
+  delivery       DeliveryMethod
+  email          String
+  firstName      String
+  lastName       String
+  address        String
+  city           String
+  postal         String
+  createdAt      DateTime       @default(now())
+  items          OrderItem[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  title     String
+  thumbnail String
+  price     Decimal @db.Decimal(10, 2)
+  quantity  Int
+}
