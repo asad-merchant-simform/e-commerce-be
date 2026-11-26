@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-const productId = z.coerce.number().int().positive();
+const INT32_MAX = 2147483647;
+const productId = z.coerce.number().int().positive().max(INT32_MAX);
 
 export const productParamsSchema = z.object({ productId });
 
 export const addItemSchema = z.object({
-  productId: z.number().int().positive(),
+  productId: z.number().int().positive().max(INT32_MAX),
   quantity: z.number().int().min(1).max(99),
 });
 

@@ -7,7 +7,7 @@ export const listQuerySchema = z.object({
 });
 
 export const idParamsSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive().max(2147483647),
 });
 
 export type ListQuery = z.infer<typeof listQuerySchema>;

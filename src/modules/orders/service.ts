@@ -58,16 +58,24 @@ export async function checkout(
   pick: StatusPicker = pickRandomStatus,
 ): Promise<OrderDetail> {
   // Upstream HTTP happens before the transaction so no DB connection is held during it.
+  const before = await prisma.cartItem.findMany({ where: { cart: { userId } }, select: { productId: true } });
   const view = await getCart(userId);
   if (view.items.length === 0) throw new AppError(400, "CART_EMPTY", "Your cart is empty");
   const status = pick();
+  // Rows that existed but are absent from the view vanished upstream: they are cleared with the cart, not ordered.
+  const ordered = new Set(view.items.map((i) => i.id));
+  const vanished = new Set(before.map((r) => r.productId).filter((id) => !ordered.has(id)));
 
   const order = await prisma.$transaction(async (tx) => {
     const cart = await tx.cart.findUniqueOrThrow({ where: { userId } });
     // Serialise concurrent checkouts for the same cart.
     await tx.$queryRaw`SELECT id FROM "Cart" WHERE id = ${cart.id} FOR UPDATE`;
     const rows = await tx.cartItem.findMany({ where: { cartId: cart.id } });
-    const unchanged = view.items.every((i) => rows.some((r) => r.productId === i.id && r.quantity === i.quantity));
+    const qty = new Map(view.items.map((i) => [i.id, i.quantity]));
+    // Two-sided: every ordered line is unchanged, and no row exists that was neither ordered nor known-vanished.
+    const unchanged =
+      view.items.every((i) => rows.some((r) => r.productId === i.id && r.quantity === i.quantity)) &&
+      rows.every((r) => qty.has(r.productId) || vanished.has(r.productId));
     if (!unchanged) throw new AppError(409, "CART_CHANGED", "Your cart changed, please review it and try again");
 
     const [{ nextval }] = await tx.$queryRaw<{ nextval: bigint }[]>`SELECT nextval(pg_get_serial_sequence('"Order"', 'orderSeq'))`;

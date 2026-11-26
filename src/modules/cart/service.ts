@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { getProduct, getProductsByIds } from "../../lib/dummyjson.js";
@@ -41,32 +42,39 @@ export async function getCart(userId: number): Promise<CartView> {
   return { items, ...computeTotals(items, env.TAX_RATE) };
 }
 
+/** Runs fn in a transaction holding a row lock on the user's cart, serialising it with other cart mutations and checkout. */
+export async function withCartLock<T>(userId: number, fn: (tx: Prisma.TransactionClient, cartId: number) => Promise<T>): Promise<T> {
+  const cart = await ensureCart(userId);
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Cart" WHERE id = ${cart.id} FOR UPDATE`;
+    return fn(tx, cart.id);
+  });
+}
+
 export async function addItem(userId: number, productId: number, quantity: number): Promise<CartView> {
   await getProduct(productId); // throws 404 / 502 before anything is written
-  const cart = await ensureCart(userId);
-  const existing = await prisma.cartItem.findUnique({ where: { cartId_productId: { cartId: cart.id, productId } } });
-  const next = (existing?.quantity ?? 0) + quantity;
-  if (next > MAX_QUANTITY) throw new AppError(400, "QUANTITY_LIMIT", `Quantity per item is limited to ${MAX_QUANTITY}`);
-  await prisma.cartItem.upsert({
-    where: { cartId_productId: { cartId: cart.id, productId } },
-    update: { quantity: next },
-    create: { cartId: cart.id, productId, quantity },
+  await withCartLock(userId, async (tx, cartId) => {
+    const where = { cartId_productId: { cartId, productId } };
+    const existing = await tx.cartItem.findUnique({ where });
+    const next = (existing?.quantity ?? 0) + quantity;
+    if (next > MAX_QUANTITY) throw new AppError(400, "QUANTITY_LIMIT", `Quantity per item is limited to ${MAX_QUANTITY}`);
+    await tx.cartItem.upsert({ where, update: { quantity: next }, create: { cartId, productId, quantity } });
   });
   return getCart(userId);
 }
 
 export async function setQuantity(userId: number, productId: number, quantity: number): Promise<CartView> {
-  const cart = await ensureCart(userId);
-  const where = { cartId_productId: { cartId: cart.id, productId } };
-  const existing = await prisma.cartItem.findUnique({ where });
-  if (!existing) throw new AppError(404, "ITEM_NOT_IN_CART", "Item is not in the cart");
-  if (quantity === 0) await prisma.cartItem.delete({ where });
-  else await prisma.cartItem.update({ where, data: { quantity } });
+  await withCartLock(userId, async (tx, cartId) => {
+    const where = { cartId_productId: { cartId, productId } };
+    const existing = await tx.cartItem.findUnique({ where });
+    if (!existing) throw new AppError(404, "ITEM_NOT_IN_CART", "Item is not in the cart");
+    if (quantity === 0) await tx.cartItem.delete({ where });
+    else await tx.cartItem.update({ where, data: { quantity } });
+  });
   return getCart(userId);
 }
 
 export async function removeItem(userId: number, productId: number): Promise<CartView> {
-  const cart = await ensureCart(userId);
-  await prisma.cartItem.deleteMany({ where: { cartId: cart.id, productId } });
+  await withCartLock(userId, (tx, cartId) => tx.cartItem.deleteMany({ where: { cartId, productId } }));
   return getCart(userId);
 }

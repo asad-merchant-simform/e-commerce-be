@@ -19,4 +19,4 @@ export const checkoutSchema = z.object({
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type ShippingInput = Omit<CheckoutInput, "card" | "expiry" | "cvc" | "cardName">;
 
-export const orderIdParamsSchema = z.object({ id: z.coerce.number().int().positive() });
+export const orderIdParamsSchema = z.object({ id: z.coerce.number().int().positive().max(2147483647) });
