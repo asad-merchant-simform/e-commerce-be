@@ -1,4 +1,8 @@
+import dotenv from "dotenv";
 import { z } from "zod";
+
+// Never load .env under test: tests must only use .env.test (they truncate tables).
+if (process.env.NODE_ENV !== "test") dotenv.config();
 
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
