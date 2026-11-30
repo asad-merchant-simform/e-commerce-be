@@ -13,7 +13,7 @@ const PW = "correct-horse";
 
 beforeEach(async () => {
   await resetDb();
-  await seedUser(prisma, EMAIL, PW);
+  await seedUser(prisma, EMAIL, PW, { firstName: "Ada", lastName: "Lovelace" });
 });
 afterAll(() => prisma.$disconnect());
 
@@ -23,7 +23,7 @@ describe("POST /api/auth/login", () => {
   it("success sets httpOnly cookie and returns user", async () => {
     const res = await login();
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ userId: expect.any(Number), userName: "user", email: EMAIL });
+    expect(res.body).toEqual({ userId: expect.any(Number), userName: "user", firstName: "Ada", lastName: "Lovelace", email: EMAIL });
     const cookie = (res.headers["set-cookie"] as unknown as string[])[0];
     expect(cookie).toMatch(/^token=/);
     expect(cookie).toMatch(/HttpOnly/i);
@@ -55,6 +55,7 @@ describe("GET /api/auth/me", () => {
     const res = await agent.get("/api/auth/me");
     expect(res.status).toBe(200);
     expect(res.body.email).toBe(EMAIL);
+    expect(res.body).toMatchObject({ firstName: "Ada", lastName: "Lovelace" });
   });
 
   it("no cookie -> 401", async () => {

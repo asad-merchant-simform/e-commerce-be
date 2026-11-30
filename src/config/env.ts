@@ -13,6 +13,8 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   SEED_USER_EMAIL: z.string().email().optional(),
   SEED_USER_PASSWORD: z.string().min(1).optional(),
+  SEED_USER_FIRST_NAME: z.string().min(1).optional(),
+  SEED_USER_LAST_NAME: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof schema>;

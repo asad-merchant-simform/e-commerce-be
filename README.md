@@ -22,7 +22,7 @@ Tests use a separate database via `.env.test` (see `.env.test.example`); apply m
 | `CLIENT_ORIGIN` | Allowed CORS origin (credentials enabled) |
 | `TAX_RATE` | Percent, 0–100, default 0 |
 | `PORT` | default 3000 |
-| `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | used by `db:seed` |
+| `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` / `SEED_USER_FIRST_NAME` / `SEED_USER_LAST_NAME` | used by `db:seed` (all four required) |
 
 ## Endpoints (`/api`)
 | Method & path | Auth | |

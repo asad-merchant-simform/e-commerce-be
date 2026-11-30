@@ -51,7 +51,7 @@ Checkout request: `{email,firstName,lastName,address,city,postal,delivery,card,e
 Cart response: `{ items:[{id,title,description,category,price,thumbnail,quantity}], totalItems, subtotal, shippingCharge, tax, total }`.
 
 ## Data model (Prisma)
-- `User`: id, email (unique), userName, passwordHash, createdAt.
+- `User`: id, email (unique), userName, firstName, lastName, passwordHash, createdAt. (firstName/lastName added 2026-11-30 at user request; returned by login and `/auth/me`.)
 - `Cart`: id, userId (unique, FK), updatedAt.
 - `CartItem`: id, cartId (FK, cascade), productId (int), quantity (int > 0); unique(cartId, productId).
 - `Order`: id, orderNumber (unique, e.g. `VT-10482`, sequential), userId (FK), status (enum), subtotal, shippingCharge, tax, total (Decimal), delivery (`standard|express`), email, firstName, lastName, address, city, postal, createdAt.
