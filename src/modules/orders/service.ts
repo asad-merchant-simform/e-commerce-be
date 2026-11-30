@@ -12,6 +12,7 @@ export type OrderSummary = {
   status: OrderStatus;
   total: number;
   title: string;
+  thumbnail: string;
   extraItems: number;
 };
 
@@ -36,6 +37,7 @@ function toSummary(o: OrderWithItems): OrderSummary {
     status: o.status,
     total: num(o.total),
     title: o.items[0]?.title ?? "",
+    thumbnail: o.items[0]?.thumbnail ?? "",
     extraItems: Math.max(o.items.length - 1, 0),
   };
 }

@@ -43,7 +43,7 @@ The React FE in `../client` calls dummyjson directly and keeps auth and cart onl
 | PATCH `/cart/items/:productId` `{quantity}` | yes | **Adds** `quantity` (int, -99..99, not 0) to the current quantity; negative subtracts; result exactly 0 removes the line; result < 0 → 400 `INSUFFICIENT_QUANTITY` ("Cannot remove N items: only M in the cart"); result > 99 → 400; item not in cart → 404 (user decision 2026-11-26) |
 | DELETE `/cart/items/:productId` | yes | Remove line |
 | POST `/cart/checkout` | yes | Body: shipping + delivery + card fields (see below). Validates non-empty cart, creates an Order (snapshotting items/prices/totals) with a random status, clears the cart in one transaction, returns the order |
-| GET `/orders` | yes | Current user's orders, newest first (for Profile > Orders): `{id, orderNumber, createdAt, status, total, title, extraItems}` |
+| GET `/orders` | yes | Current user's orders, newest first (for Profile > Orders): `{id, orderNumber, createdAt, status, total, title, thumbnail, extraItems}` (`title`/`thumbnail` are from the first item) |
 | GET `/orders/:id` | yes | Order detail with items, totals, shipping info; 404 if not the user's |
 
 Checkout request: `{email,firstName,lastName,address,city,postal,delivery,card,expiry,cvc,cardName}` (all required, matching the FE form).

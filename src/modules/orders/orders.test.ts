@@ -144,8 +144,8 @@ describe("orders read endpoints", () => {
     const res = await agent.get("/api/orders");
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(2);
-    expect(res.body[0]).toMatchObject({ title: "Apple", extraItems: 0, status: "SHIPPED" });
-    expect(res.body[1]).toMatchObject({ title: "Phone", extraItems: 1 });
+    expect(res.body[0]).toMatchObject({ title: "Apple", thumbnail: "t2", extraItems: 0, status: "SHIPPED" });
+    expect(res.body[1]).toMatchObject({ title: "Phone", thumbnail: "t1", extraItems: 1 });
     expect(res.body[0].id).toBeGreaterThan(res.body[1].id);
   });
 
@@ -155,6 +155,7 @@ describe("orders read endpoints", () => {
     const ok = await agent.get(`/api/orders/${created.body.id}`);
     expect(ok.status).toBe(200);
     expect(ok.body.items).toHaveLength(2);
+    expect(ok.body.thumbnail).toBe("t1");
     const other = await loginAgent(app, "second@example.com", "another-pass");
     expect((await other.get(`/api/orders/${created.body.id}`)).status).toBe(404);
     expect((await agent.get("/api/orders/99999")).body.error.code).toBe("ORDER_NOT_FOUND");
