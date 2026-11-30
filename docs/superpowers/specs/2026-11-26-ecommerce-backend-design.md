@@ -52,6 +52,7 @@ Cart response: `{ items:[{id,title,description,category,price,thumbnail,quantity
 
 ## Data model (Prisma)
 - `User`: id, email (unique), userName, firstName, lastName, passwordHash, createdAt. (firstName/lastName added 2026-11-30 at user request; returned by login and `/auth/me`.)
+- `User` profile (added 2026-11-30): `phone` (E.164), `dateOfBirth` (date, 1900-01-01..today), `country` (ISO 3166-1 alpha-2), `avatarBase64` + `avatarMime` (png/jpeg/webp, ≤ 1 MB decoded; magic bytes must match declared mime). All optional. API: GET `/countries`, PATCH `/auth/me`, PUT/GET/DELETE `/auth/me/avatar`; `/auth/me` and login return `hasAvatar` but never the image; only the avatar route has a 1500kb JSON body limit.
 - `Cart`: id, userId (unique, FK), updatedAt.
 - `CartItem`: id, cartId (FK, cascade), productId (int), quantity (int > 0); unique(cartId, productId).
 - `Order`: id, orderNumber (unique, e.g. `VT-10482`, sequential), userId (FK), status (enum), subtotal, shippingCharge, tax, total (Decimal), delivery (`standard|express`), email, firstName, lastName, address, city, postal, createdAt.

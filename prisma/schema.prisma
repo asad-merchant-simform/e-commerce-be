@@ -26,6 +26,11 @@ model User {
   userName     String
   firstName    String
   lastName     String
+  phone        String?
+  dateOfBirth  DateTime? @db.Date
+  country      String?
+  avatarBase64 String?
+  avatarMime   String?
   passwordHash String
   createdAt    DateTime @default(now())
   cart         Cart?

@@ -2,7 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { validate } from "../../middleware/validate.js";
 import { requireAuth } from "../../middleware/auth.js";
-import { loginSchema } from "./schema.js";
+import { avatarSchema, loginSchema, updateProfileSchema } from "./schema.js";
 import * as controller from "./controller.js";
 
 const loginLimiter = rateLimit({
@@ -22,3 +22,7 @@ export const authRouter = Router();
 authRouter.post("/login", loginLimiter, validate(loginSchema, "body"), controller.login);
 authRouter.post("/logout", requireAuth, controller.logout);
 authRouter.get("/me", requireAuth, controller.me);
+authRouter.patch("/me", requireAuth, validate(updateProfileSchema, "body"), controller.updateMe);
+authRouter.get("/me/avatar", requireAuth, controller.getAvatar);
+authRouter.put("/me/avatar", requireAuth, validate(avatarSchema, "body"), controller.putAvatar);
+authRouter.delete("/me/avatar", requireAuth, controller.deleteAvatar);

@@ -23,7 +23,7 @@ describe("POST /api/auth/login", () => {
   it("success sets httpOnly cookie and returns user", async () => {
     const res = await login();
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ userId: expect.any(Number), userName: "user", firstName: "Ada", lastName: "Lovelace", email: EMAIL });
+    expect(res.body).toEqual({ userId: expect.any(Number), userName: "user", firstName: "Ada", lastName: "Lovelace", email: EMAIL, phone: null, dateOfBirth: null, country: null, hasAvatar: false });
     const cookie = (res.headers["set-cookie"] as unknown as string[])[0];
     expect(cookie).toMatch(/^token=/);
     expect(cookie).toMatch(/HttpOnly/i);
