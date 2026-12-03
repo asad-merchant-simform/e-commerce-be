@@ -75,6 +75,9 @@ model Order {
   postal         String
   createdAt      DateTime       @default(now())
   items          OrderItem[]
+
+  @@index([createdAt])
+  @@index([status])
 }
 
 model OrderItem {
@@ -86,4 +89,33 @@ model OrderItem {
   thumbnail String
   price     Decimal @db.Decimal(10, 2)
   quantity  Int
+}
+
+enum EventType {
+  VISIT
+  PRODUCT_VIEW
+  ADD_TO_CART
+  CHECKOUT_START
+}
+
+/// One row per funnel stage a simulated shopper session reaches. Only the simulator writes these.
+model StoreEvent {
+  id        Int       @id @default(autoincrement())
+  type      EventType
+  userId    Int?
+  productId Int?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt, type])
+}
+
+/// Admin-side view of a DummyJSON product: stock and publish state live here because upstream has neither.
+model CatalogProduct {
+  id        Int     @id // DummyJSON product id
+  title     String
+  category  String
+  price     Decimal @db.Decimal(10, 2)
+  thumbnail String
+  stock     Int
+  published Boolean @default(true)
 }

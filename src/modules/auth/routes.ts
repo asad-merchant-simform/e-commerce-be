@@ -5,7 +5,7 @@ import { requireAuth } from "../../middleware/auth.js";
 import { avatarSchema, loginSchema, updateProfileSchema } from "./schema.js";
 import * as controller from "./controller.js";
 
-const loginLimiter = rateLimit({
+export const loginLimiter = rateLimit({
   windowMs: 60_000,
   limit: 10,
   standardHeaders: true,

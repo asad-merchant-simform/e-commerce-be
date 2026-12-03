@@ -10,7 +10,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error.js";
 export function createApp(opts: AppOptions = {}): express.Express {
   const app = express();
   app.use(helmet());
-  app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
+  app.use(cors({ origin: env.ADMIN_ORIGIN ? [env.CLIENT_ORIGIN, env.ADMIN_ORIGIN] : env.CLIENT_ORIGIN, credentials: true }));
   // Avatar uploads are base64 JSON (<= 1 MB image); only this route gets the larger body limit.
   app.use("/api/auth/me/avatar", express.json({ limit: "1500kb" }));
   app.use(express.json());

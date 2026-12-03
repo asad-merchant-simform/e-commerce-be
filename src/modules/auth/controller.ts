@@ -13,12 +13,17 @@ const cookieOptions = (): CookieOptions => ({
   path: "/",
 });
 
-export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body as LoginInput;
-  const { token, user } = await service.login(email, password);
-  res.cookie("token", token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
-  res.json(user);
-});
+/** `onSuccess` runs after credentials are verified and the cookie is set (the admin route uses it to start the simulator). */
+export const makeLogin = (onSuccess?: (user: service.AuthUser) => void) =>
+  asyncHandler(async (req, res) => {
+    const { email, password } = req.body as LoginInput;
+    const { token, user } = await service.login(email, password);
+    res.cookie("token", token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
+    onSuccess?.(user);
+    res.json(user);
+  });
+
+export const login = makeLogin();
 
 export const logout = asyncHandler(async (_req, res) => {
   res.clearCookie("token", cookieOptions());
